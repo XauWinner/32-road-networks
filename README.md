@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/u-bryanphan-32-road-networks-fastest-python-shortest-38e299b5/XauWinner/32-road-networks/rank.svg)](https://make.fun/bounty/u-bryanphan-32-road-networks-fastest-python-shortest-38e299b5/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-bryanphan-32-road-networks-fastest-python-shortest-38e299b5)
 [![reward](https://make.fun/badge/u-bryanphan-32-road-networks-fastest-python-shortest-38e299b5/XauWinner/32-road-networks/reward.svg)](https://make.fun/bounty/u-bryanphan-32-road-networks-fastest-python-shortest-38e299b5?utm_source=github&utm_medium=readme&utm_campaign=u-bryanphan-32-road-networks-fastest-python-shortest-38e299b5)
 
-Multi-source Dijkstra in pure Python 3.13: packed-integer adjacency and heap entries, Dial buckets for small weights, reading /input and writing /output.
+Multi-source Dijkstra in pure Python 3.13: flat-pair adjacency and packed heap entries, Dial buckets for small weights, reading /input and writing /output.
 
 ## Run it
 
