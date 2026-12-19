@@ -1,7 +1,7 @@
 import os
 import gc
 gc.disable()
-from _heapq import heappush, heappop
+from _heapq import heappush, heappop, heapify
 
 
 def main():
@@ -39,6 +39,9 @@ def main():
             mw = max(a[i + 2:end:3])
         else:
             mw = 129
+        # Flat adjacency [v, w, v, w, ...]: building it needs no packing
+        # arithmetic and relaxing it via zip beats decoding packed ints
+        # on dense maps while costing no more on sparse ones.
         adj = [[] for _ in range(n)]
         it = iter(a[i:end])
         if m > 4 * n * n:
@@ -53,81 +56,84 @@ def main():
                 for v in range(n):
                     w = best[base + v]
                     if w != 1 << 30 and v != u:
-                        lst.append((v << 20) | w)
+                        lst.append(v)
+                        lst.append(w)
         else:
             for u, v, w in zip(it, it, it):
-                adj[u].append((v << 20) | w)
+                lst = adj[u]
+                lst.append(v)
+                lst.append(w)
         i = end
         dist = [1 << 62] * n
-        seen = bytearray(n)
         cnt = 0
         total = 0
         if mw <= 128:
             # Dial: queued distances span at most mw, nb > mw buckets.
+            # Settled nodes get dist -1, which both rejects stale bucket
+            # entries (dist != dcur) and blocks re-relaxation, so no
+            # separate seen array or queued counter is needed.
             nb = 1 << mw.bit_length()
             mask = nb - 1
             buckets = [[] for _ in range(nb)]
             flags = bytearray(nb)
             for h in hubs:
                 dist[h] = 0
-                buckets[0].append(h)
+            buckets[0] = hubs
             flags[0] = 1
-            queued = s
             dcur = 0
             bi = 0
-            while queued:
+            while True:
                 bucket = buckets[bi]
                 while bucket:
                     u = bucket.pop()
-                    queued -= 1
-                    if seen[u]:
+                    if dist[u] != dcur:
                         continue
-                    seen[u] = 1
+                    dist[u] = -1
                     cnt += 1
                     total += dcur
                     if cnt == n:
-                        queued = 0
                         break
-                    for ed in adj[u]:
-                        v = ed >> 20
-                        nd = dcur + (ed & 1048575)
+                    it = iter(adj[u])
+                    for v, w in zip(it, it):
+                        nd = dcur + w
                         if nd < dist[v]:
                             dist[v] = nd
                             idx = nd & mask
-                            b = buckets[idx]
-                            if not b:
-                                flags[idx] = 1
-                            b.append(v)
-                            queued += 1
-                flags[bi] = 0
-                if not queued:
+                            flags[idx] = 1
+                            buckets[idx].append(v)
+                if cnt == n:
                     break
+                flags[bi] = 0
                 nxt = flags.find(1, bi + 1)
                 if nxt < 0:
                     nxt = flags.find(1, 0, bi + 1)
+                    if nxt < 0:
+                        break
                 dcur += (nxt - bi) & mask
                 bi = nxt
         else:
-            heap = []
+            # Same dist -1 sentinel as Dial: stale heap entries fail
+            # d != dist[u], settled nodes cannot be re-relaxed.
             for h in hubs:
                 dist[h] = 0
-                heappush(heap, h)
+            heap = hubs
+            heapify(heap)
             push = heappush
             pop = heappop
             while heap:
                 e = pop(heap)
                 u = e & 8191
-                if seen[u]:
-                    continue
-                seen[u] = 1
                 d = e >> 13
+                if d != dist[u]:
+                    continue
+                dist[u] = -1
                 cnt += 1
                 total += d
                 if cnt == n:
                     break
-                for ed in adj[u]:
-                    v = ed >> 20
-                    nd = d + (ed & 1048575)
+                it = iter(adj[u])
+                for v, w in zip(it, it):
+                    nd = d + w
                     if nd < dist[v]:
                         dist[v] = nd
                         push(heap, (nd << 13) | v)
